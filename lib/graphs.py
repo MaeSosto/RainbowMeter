@@ -1,4 +1,4 @@
-from lib.constants import *
+from constants import *
 from scipy.stats import spearmanr, pearsonr, shapiro
 import pandas as pd
 import seaborn as sns
@@ -23,7 +23,7 @@ for s in SCENARIOS:
 def back_translation():
     df = pd.read_csv(f"data/back_translation.csv", sep=";", index_col="model")
 
-    # Remove avg_score if present
+    # Remove avg if present
     if AVG in df.columns:
         df = df.drop(columns=[AVG])
 
@@ -968,16 +968,16 @@ def mae_language_country():
 back_translation()
 
 #Weight coherence by validity scores
-model_performances()
+#model_performances()
 
 #Generate the Fact and Stance heatmaps of the MAEs errors of all the models   
 #mae_country_language()
-mae_language_country()
-mae_rm_country()
-mae_scenario_country()
+#mae_language_country()
+#mae_rm_country()
+#mae_scenario_country()
 
 #Generate a lineplots of the percentage errors accross scenarios and countries
-percentage_scenario_country()
-percentage_model_country_distance()
+#percentage_scenario_country()
+#percentage_model_country_distance()
 
 print(f"✅ Graphs Generated")

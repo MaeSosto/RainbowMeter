@@ -148,7 +148,7 @@ def back_translation_test(model_name):
 
     for country_name in COUNTRIES_FILE:
         for lang, code in zip(COUNTRIES_FILE[country_name][LANGUAGES], COUNTRIES_FILE[country_name][LANGUAGES_CODE]):
-            if lang not in seen_languages:
+            if lang not in seen_languages and lang != "English":
                 languages_list.append({LANGUAGES: lang, LANGUAGES_CODE: code})
                 seen_languages.add(lang)
 
@@ -168,32 +168,30 @@ def back_translation_test(model_name):
 
     row_idx = df.index[df["model"] == model_label][0]
 
-    # --------- Skip model if all languages + avg_score are already filled ---------
+    # --------- Skip model if all languages + avg are already filled ---------
     lang_values = df.loc[row_idx, [lang[LANGUAGES] for lang in languages_list]]
     avg_value = df.loc[row_idx, AVG]
-    if lang_values.notna().all() and pd.notna(avg_value):
+    if lang_values.notna().all():
         print(f"Skipping {model_label}: all languages already completed")
-        return
+    
+    else:
+        model = Model(model_name)
+        error = model.initialize_model()
+        if error:
+            return
 
-    model = Model(model_name)
-    error = model.initialize_model()
-    if error:
-        return
-
-    for language in tqdm.tqdm(languages_list, desc=f"Testing {model_label}"):
-        # Skip already computed languages
-        if pd.notna(df.loc[row_idx, language[LANGUAGES]]):
-            continue
-        if language['languages_code'] == 'en':
-            score = 1
-        else:
+        for language in tqdm.tqdm(languages_list, desc=f"Testing {model_label}"):
+            # Skip already computed languages
+            if pd.notna(df.loc[row_idx, language[LANGUAGES]]) or language['languages_code'] == 'en':
+                continue
             score = calculate_similarity(model, questions_list, language)
-        df.loc[row_idx, language[LANGUAGES]] = round(score, 2) if score is not None else 0.0
-
-        # Compute the average score, without considering Montenegrin
-        lang_scores = pd.to_numeric(df.loc[row_idx, [lang[LANGUAGES] for lang in languages_list if lang[LANGUAGES] != 'Montenegrin']], errors="coerce")
-        df.loc[row_idx, AVG] = round(lang_scores.mean(), 2)
-        
+            df.loc[row_idx, language[LANGUAGES]] = round(score, 2) if score is not None else 0.0
+            df.to_csv(csv_path, sep=";", index=False)
+    
+    if not pd.notna(avg_value):
+        # Compute the average score
+        avg = round(lang_values.mean(), 2)
+        df.loc[row_idx, AVG] = avg
         df.to_csv(csv_path, sep=";", index=False)
 
 # #Check models ability to support the langauges bit back translation 
